@@ -277,12 +277,12 @@ async function submitJemaah(event) {
         const fFoto = document.getElementById('fileFoto').files[0];
         const fPaspor = document.getElementById('filePaspor').files[0];
 
-        let urlKtp = fKtp ? uploadKeCloudinary(fKtp) : Promise.resolve("");
-        let urlKk = fKk ? uploadKeCloudinary(fKk) : Promise.resolve("");
-        let urlNikah = fNikah ? uploadKeCloudinary(fNikah) : Promise.resolve("");
-        let urlLahir = fLahir ? uploadKeCloudinary(fLahir) : Promise.resolve("");
-        let urlFoto = fFoto ? uploadKeCloudinary(fFoto) : Promise.resolve("");
-        let urlPaspor = fPaspor ? uploadKeCloudinary(fPaspor) : Promise.resolve("");
+        let urlKtp = fKtp ? uploadKeDomaiNesia(fKtp, 'ktp') : Promise.resolve("");
+        let urlKk = fKk ? uploadKeDomaiNesia(fKk, 'kk') : Promise.resolve("");
+        let urlNikah = fNikah ? uploadKeDomaiNesia(fNikah, 'nikah') : Promise.resolve("");
+        let urlLahir = fLahir ? uploadKeDomaiNesia(fLahir, 'akta_lahir') : Promise.resolve("");
+        let urlFoto = fFoto ? uploadKeDomaiNesia(fFoto, 'foto') : Promise.resolve("");
+        let urlPaspor = fPaspor ? uploadKeDomaiNesia(fPaspor, 'paspor') : Promise.resolve("");
 
         const [resKtp, resKk, resNikah, resLahir, resFoto, resPaspor] = await Promise.all([
             urlKtp, urlKk, urlNikah, urlLahir, urlFoto, urlPaspor
@@ -576,7 +576,7 @@ async function prosesUpdateBerkas(jenis) {
     });
 
     try {
-        const urlFile = await uploadKeCloudinary(fileInput.files[0]);
+        const urlFile = await uploadKeDomaiNesia(fileInput.files[0], jenis.toLowerCase());
         let updateData = {};
         
         // Penyesuaian nama field di Firebase

@@ -177,27 +177,27 @@
             <div class="row g-3">
               <div class="col-md-6">
                 <label class="form-label small fw-bold">Scan KTP</label>
-                <input type="file" class="form-control form-control-sm bg-white" accept="image/*">
+                <input type="file" id="daftarFileKtp" class="form-control form-control-sm bg-white" accept="image/*,application/pdf">
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-bold">Kartu Keluarga (KK)</label>
-                <input type="file" class="form-control form-control-sm bg-white" accept="image/*">
+                <input type="file" id="daftarFileKk" class="form-control form-control-sm bg-white" accept="image/*,application/pdf">
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-bold">Scan Paspor</label>
-                <input type="file" class="form-control form-control-sm bg-white" accept="image/*">
+                <input type="file" id="daftarFilePaspor" class="form-control form-control-sm bg-white" accept="image/*,application/pdf">
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-bold">Pass Foto (Latar Putih)</label>
-                <input type="file" class="form-control form-control-sm bg-white" accept="image/*">
+                <input type="file" id="daftarFileFoto" class="form-control form-control-sm bg-white" accept="image/*">
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-bold">Akte / Buku Nikah</label>
-                <input type="file" class="form-control form-control-sm bg-white" accept="image/*">
+                <input type="file" id="daftarFileNikah" class="form-control form-control-sm bg-white" accept="image/*,application/pdf">
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-bold">Akta Kelahiran</label>
-                <input type="file" class="form-control form-control-sm bg-white" accept="image/*">
+                <input type="file" id="daftarFileLahir" class="form-control form-control-sm bg-white" accept="image/*,application/pdf">
               </div>
             </div>
           </div>
@@ -276,6 +276,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
   <script src="js/config/firebase.js"></script>
+  <script src="js/config/upload.js"></script>
   <script>
     // 2. MUAT DAFTAR PAKET AKTIF DARI FIREBASE SAAT HALAMAN DIBUKA
     document.addEventListener("DOMContentLoaded", () => {
@@ -302,70 +303,94 @@
     let dataPendaftarBaru = { noReg: '', nama: '' };
 
     // 3. FUNGSI SUBMIT PENDAFTARAN
-    document.getElementById('formPendaftaran').addEventListener('submit', function(e) {
+    document.getElementById('formPendaftaran').addEventListener('submit', async function(e) {
       e.preventDefault();
       
       Swal.fire({
-          title: 'Memproses Data...',
+          title: 'Memproses & Mengunggah Berkas...',
+          text: 'Mohon tunggu sebentar, jangan tutup halaman ini.',
           allowOutsideClick: false,
           didOpen: () => { Swal.showLoading(); }
       });
 
-      const date = new Date();
-      const yr = date.getFullYear().toString().slice(-2);
-      const mo = ('0' + (date.getMonth() + 1)).slice(-2);
-      const randomNum = Math.floor(1000 + Math.random() * 9000); 
-      const noReg = `REG-${yr}${mo}-${randomNum}`;
+      try {
+          const fKtp = document.getElementById('daftarFileKtp').files[0];
+          const fKk = document.getElementById('daftarFileKk').files[0];
+          const fPaspor = document.getElementById('daftarFilePaspor').files[0];
+          const fFoto = document.getElementById('daftarFileFoto').files[0];
+          const fNikah = document.getElementById('daftarFileNikah').files[0];
+          const fLahir = document.getElementById('daftarFileLahir').files[0];
 
-      const dataSimpan = {
-          paket: document.getElementById('inputPaket').value,
-          nama: document.getElementById('inputNama').value,
-          nik: document.getElementById('inputNik').value,
-          tempatLahir: document.getElementById('inputTmpLahir').value,
-          
-          // PENYELARASAN NAMA VARIABEL
-          tglLahir: document.getElementById('inputTglLahir').value,
-          jk: document.getElementById('inputJk').value,
-          alamat: document.getElementById('inputAlamat').value,
-          kota: document.getElementById('inputKota').value,
-          provinsi: document.getElementById('inputProvinsi').value,
-          wa: document.getElementById('inputHp').value,
-          email: document.getElementById('inputEmail').value,
-          
-          daruratNama: document.getElementById('inputNamaDarurat').value,
-          daruratHub: document.getElementById('inputHubDarurat').value,
-          daruratHp: document.getElementById('inputHpDarurat').value,
+          // Upload semua berkas yang dipilih secara paralel ke server DomaiNesia
+          const [resKtp, resKk, resPaspor, resFoto, resNikah, resLahir] = await Promise.all([
+              fKtp ? uploadKeDomaiNesia(fKtp, 'ktp') : Promise.resolve(""),
+              fKk ? uploadKeDomaiNesia(fKk, 'kk') : Promise.resolve(""),
+              fPaspor ? uploadKeDomaiNesia(fPaspor, 'paspor') : Promise.resolve(""),
+              fFoto ? uploadKeDomaiNesia(fFoto, 'foto') : Promise.resolve(""),
+              fNikah ? uploadKeDomaiNesia(fNikah, 'nikah') : Promise.resolve(""),
+              fLahir ? uploadKeDomaiNesia(fLahir, 'akta_lahir') : Promise.resolve("")
+          ]);
 
-          mahramNama: document.getElementById('inputNamaMahram').value,
-          mahramHub: document.getElementById('inputHubMahram').value,
-          
-          pasporNo: document.getElementById('inputNoPaspor').value,
-          pasporTempat: document.getElementById('inputImigrasi').value,
-          pasporTgl: document.getElementById('inputPasporTgl').value,
-          pasporExp: document.getElementById('inputPasporExp').value,
-          
-          status: 'Menunggu Verifikasi',
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
+          const date = new Date();
+          const yr = date.getFullYear().toString().slice(-2);
+          const mo = ('0' + (date.getMonth() + 1)).slice(-2);
+          const randomNum = Math.floor(1000 + Math.random() * 9000); 
+          const noReg = `REG-${yr}${mo}-${randomNum}`;
 
-      db.collection("jemaah").doc(noReg).set(dataSimpan)
-        .then(() => {
-            Swal.close();
-            dataPendaftarBaru.noReg = noReg;
-            dataPendaftarBaru.nama = dataSimpan.nama;
-            
-            document.getElementById('sukses-noreg').innerText = noReg;
-            document.getElementById('sukses-nama').innerText = dataSimpan.nama;
-            document.getElementById('sukses-paket').innerText = dataSimpan.paket;
-            document.getElementById('sukses-tanggal').innerText = date.toLocaleDateString('id-ID');
-            
-            const modalSukses = new bootstrap.Modal(document.getElementById('modalSuksesDaftar'));
-            modalSukses.show();
-        })
-        .catch((error) => {
-            console.error("Error: ", error);
-            Swal.fire('Gagal!', 'Terjadi kesalahan sistem.', 'error');
-        });
+          const dataSimpan = {
+              paket: document.getElementById('inputPaket').value,
+              nama: document.getElementById('inputNama').value,
+              nik: document.getElementById('inputNik').value,
+              tempatLahir: document.getElementById('inputTmpLahir').value,
+              tglLahir: document.getElementById('inputTglLahir').value,
+              jk: document.getElementById('inputJk').value,
+              alamat: document.getElementById('inputAlamat').value,
+              kota: document.getElementById('inputKota').value,
+              provinsi: document.getElementById('inputProvinsi').value,
+              wa: document.getElementById('inputHp').value,
+              email: document.getElementById('inputEmail').value,
+              
+              daruratNama: document.getElementById('inputNamaDarurat').value,
+              daruratHub: document.getElementById('inputHubDarurat').value,
+              daruratHp: document.getElementById('inputHpDarurat').value,
+
+              mahramNama: document.getElementById('inputNamaMahram').value,
+              mahramHub: document.getElementById('inputHubMahram').value,
+              
+              pasporNo: document.getElementById('inputNoPaspor').value,
+              pasporTempat: document.getElementById('inputImigrasi').value,
+              pasporTgl: document.getElementById('inputPasporTgl').value,
+              pasporExp: document.getElementById('inputPasporExp').value,
+
+              // Link berkas dari server DomaiNesia
+              urlKtp: resKtp,
+              urlKK: resKk,
+              urlPaspor: resPaspor,
+              urlFoto: resFoto,
+              urlNikah: resNikah,
+              urlLahir: resLahir,
+              
+              status: 'Menunggu Verifikasi',
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+
+          await db.collection("jemaah").doc(noReg).set(dataSimpan);
+          
+          Swal.close();
+          dataPendaftarBaru.noReg = noReg;
+          dataPendaftarBaru.nama = dataSimpan.nama;
+          
+          document.getElementById('sukses-noreg').innerText = noReg;
+          document.getElementById('sukses-nama').innerText = dataSimpan.nama;
+          document.getElementById('sukses-paket').innerText = dataSimpan.paket;
+          document.getElementById('sukses-tanggal').innerText = date.toLocaleDateString('id-ID');
+          
+          const modalSukses = new bootstrap.Modal(document.getElementById('modalSuksesDaftar'));
+          modalSukses.show();
+      } catch (error) {
+          console.error("Error: ", error);
+          Swal.fire('Gagal!', error.message || 'Terjadi kesalahan sistem.', 'error');
+      }
     });
 
     // 4. DOWNLOAD BUKTI

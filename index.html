@@ -184,7 +184,8 @@
   </div>
 
   <!-- Input File Tersembunyi -->
-  <input type="file" id="hiddenFileInput" class="d-none" accept="image/*">
+ <!-- Input File Tersembunyi (Mendukung Gambar & PDF) -->
+  <input type="file" id="hiddenFileInput" class="d-none" accept="image/*,application/pdf">
 
   <!-- LIBRARY -->
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -198,8 +199,7 @@
   
   <!-- PEMANGGIL KONFIGURASI TERPUSAT -->
   <script src="js/config/firebase.js"></script>
-  <script src="js/config/cloudinary.js"></script>
-  
+  <script src="js/config/upload.js"></script>
   
   <script>
     // Variabel global untuk keperluan upload
@@ -245,12 +245,12 @@
                     elStatus.style.backgroundColor = '#e2e3e5';
                 }
 
-                // Kalkulasi Dokumen
-                let totalDokumen = 7; // KTP, KK, Paspor, Foto, Nikah, Lahir
+                // Kalkulasi Dokumen (7 Berkas)
+                let totalDokumen = 7;
                 let dokumenSelesai = 0;
 
                 dokumenSelesai += cekDokumen('ktp', data.urlKtp);
-                dokumenSelesai += cekDokumen('kk', data.urlKk);
+                dokumenSelesai += cekDokumen('kk', data.urlKK || data.urlKk);
                 dokumenSelesai += cekDokumen('paspor', data.urlPaspor);
                 dokumenSelesai += cekDokumen('foto', data.urlFoto);
                 dokumenSelesai += cekDokumen('nikah', data.urlNikah);
@@ -281,7 +281,6 @@
         });
     }
 
-    // Fungsi Render Badge Dokumen
     // Fungsi Render Badge Dokumen & Tombol Download Vaksin
     function cekDokumen(idElement, nilaiField) {
         const badge = document.getElementById('badge-' + idElement);
@@ -317,7 +316,7 @@
         
         Swal.fire({
             title: `Upload ${namaDoc}`,
-            text: `Pilih gambar ${namaDoc} dari perangkat Anda.`,
+            text: `Pilih file ${namaDoc} (JPG/PNG/PDF) dari perangkat Anda.`,
             icon: 'info',
             showCancelButton: true,
             confirmButtonText: 'Pilih File',
@@ -330,43 +329,27 @@
     }
 
     // ==========================================
-    // INTEGRASI UPLOAD KE CLOUDINARY & FIREBASE
+    // INTEGRASI UPLOAD KE DOMAINESIA & FIREBASE
     // ==========================================
-    
     document.getElementById('hiddenFileInput').addEventListener('change', async function(e) {
         const file = e.target.files[0];
         if(!file) return;
 
         Swal.fire({
             title: 'Mengunggah Dokumen...',
-            html: 'Mohon tunggu, sedang mengirim file ke server.',
+            html: 'Mohon tunggu, sedang mengompresi & mengirim file ke server.',
             allowOutsideClick: false,
             didOpen: () => { Swal.showLoading(); }
         });
 
         try {
-            const formData = new FormData();
-            formData.append('file', file);
-            
-            // Variabel UPLOAD_PRESET dan CLOUD_NAME ditarik otomatis dari cloudinary.js
-            formData.append('upload_preset', UPLOAD_PRESET); 
-
-            const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
-            const response = await fetch(cloudinaryUrl, {
-                method: 'POST',
-                body: formData
-            });
-
-            if (!response.ok) {
-                throw new Error('Gagal mengunggah gambar ke Cloudinary');
-            }
-
-            const dataCloudinary = await response.json();
-            const fileUrl = dataCloudinary.secure_url; 
+            // Mengirim file ke server DomaiNesia (fungsi dari js/config/upload.js)
+            const kategori = aktifJenisUpload === 'lahir' ? 'akta_lahir' : aktifJenisUpload;
+            const fileUrl = await uploadKeDomaiNesia(file, kategori);
 
             let fieldToUpdate = {};
             if (aktifJenisUpload === 'ktp') fieldToUpdate = { urlKtp: fileUrl };
-            else if (aktifJenisUpload === 'kk') fieldToUpdate = { urlKk: fileUrl };
+            else if (aktifJenisUpload === 'kk') fieldToUpdate = { urlKK: fileUrl };
             else if (aktifJenisUpload === 'paspor') fieldToUpdate = { urlPaspor: fileUrl };
             else if (aktifJenisUpload === 'foto') fieldToUpdate = { urlFoto: fileUrl };
             else if (aktifJenisUpload === 'nikah') fieldToUpdate = { urlNikah: fileUrl };
@@ -385,11 +368,10 @@
 
         } catch (error) {
             console.error("Upload Error:", error);
-            Swal.fire('Gagal!', 'Terjadi kesalahan saat mengunggah dokumen. Pastikan internet stabil.', 'error');
+            Swal.fire('Gagal!', error.message || 'Terjadi kesalahan saat mengunggah dokumen.', 'error');
             e.target.value = ''; 
         }
     });
-
   </script>
 </body>
 </html>

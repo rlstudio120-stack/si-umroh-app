@@ -235,16 +235,20 @@ async function simpanSettingSurat(event) {
     btn.disabled = true;
 
     try {
-        const up = async (id, lama) => { const f = document.getElementById(id).files[0]; return f ? await uploadKeCloudinary(f) : lama; };
+        // Mengirimkan kategori khusus (logo_kiri, logo_kanan, watermark, ttd) ke DomaiNesia
+        const up = async (id, lama, kategori) => { 
+            const f = document.getElementById(id).files[0]; 
+            return f ? await uploadKeDomaiNesia(f, kategori) : lama; 
+        };
         
         const payload = {
             nama: tarikDataFormat('set-kop-nama'),
             sub: tarikDataFormat('set-kop-sub'),
             alamat: tarikDataFormat('set-kop-alamat'),
-            logoKiri: await up('set-file-kiri', window.konfigurasiSurat.logoKiri),
-            logoKanan: await up('set-file-kanan', window.konfigurasiSurat.logoKanan),
-            watermark: await up('set-file-watermark', window.konfigurasiSurat.watermark),
-            ttd: await up('set-file-ttd', window.konfigurasiSurat.ttd),
+            logoKiri: await up('set-file-kiri', window.konfigurasiSurat.logoKiri, 'logo_kiri'),
+            logoKanan: await up('set-file-kanan', window.konfigurasiSurat.logoKanan, 'logo_kanan'),
+            watermark: await up('set-file-watermark', window.konfigurasiSurat.watermark, 'watermark'),
+            ttd: await up('set-file-ttd', window.konfigurasiSurat.ttd, 'ttd'),
             noSR: parseInt(document.getElementById('set-no-sr').value) || 0,
             noSK: parseInt(document.getElementById('set-no-sk').value) || 0,
             noKWT: parseInt(document.getElementById('set-no-kwt').value) || 0,
